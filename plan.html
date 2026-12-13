@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#090d16">
+<title>My plan · TrainWithGK</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root { --bg:#090d16; --surface:#111726; --surface2:#182033; --line:#242d42; --text:#eef1f7; --muted:#8f9ab0; --accent:#E4572E; --ok:#6fcf9f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
+input, select { -webkit-user-select: text; user-select: text; font-size: 16px; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 14px 16px; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+header a { color: var(--muted); text-decoration: none; font-size: 15px; padding: 10px 4px; min-height: 44px; display: inline-flex; align-items: center; }
+h1 { font-size: 22px; margin: 0; flex: 1; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+select { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-height: 48px; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 12px; font: 600 16px inherit; font-family: inherit; min-height: 48px; padding: 0 16px; cursor: pointer; }
+button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+button:active { transform: scale(.97); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.stat { background: var(--surface2); border-radius: 12px; padding: 10px; text-align: center; }
+.stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.days { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; -webkit-overflow-scrolling: touch; }
+.days button { background: var(--surface2); color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+  min-height: 40px; padding: 0 14px; font: 600 14px inherit; white-space: nowrap; flex: 0 0 auto; }
+.days button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.days button .dot { color: var(--ok); margin-left: 5px; }
+.exg { border-top: 1px solid var(--line); padding: 12px 0 10px; }
+.exg:first-child { border-top: 0; padding-top: 2px; }
+.exn { font-weight: 600; font-size: 15px; margin-bottom: 2px; }
+.exc { font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+.set { display: grid; grid-template-columns: 62px 1fr 92px; gap: 8px; align-items: center; padding: 5px 0; }
+.set .lbl { font-size: 12px; color: var(--muted); }
+.set .tgt { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.set .tgt b { color: #c9cedb; font-weight: 600; }
+.set input { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: 9px 10px; min-height: 42px; text-align: center; font-variant-numeric: tabular-nums; }
+.set input:focus { outline: 0; border-color: var(--accent); }
+.set input.done { border-color: var(--ok); color: var(--ok); }
+.set input[readonly] { opacity: .75; }
+.note { margin-top: 8px; }
+.note textarea { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px; min-height: 64px; font: 14px inherit; font-family: inherit; resize: vertical; -webkit-user-select: text; user-select: text; }
+.msg { margin-top: 8px; font-size: 14px; min-height: 20px; }
+.msg.err { color: #ff8a80; }
+.msg.ok { color: var(--ok); }
+.empty { padding: 18px 0; text-align: center; color: var(--muted); }
+.hint { font-size: 12.5px; color: var(--muted); margin: -4px 0 10px; }
+label.lbl2 { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="./" aria-label="Back to the app">&lsaquo; App</a><h1 id="title">My plan</h1></header>
+  <div id="gate" class="card"><span class="muted">Loading&hellip;</span></div>
+  <div id="main" hidden>
+    <div class="card" id="pick" hidden>
+      <label class="lbl2" for="who">Client</label>
+      <select id="who"></select>
+    </div>
+    <div class="card">
+      <div id="wk" class="muted small"></div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="days" id="days"></div>
+    <div class="card">
+      <div class="hint" id="hint">Grey is what to aim for. Type what you actually lifted in the box &mdash; it saves on its own.</div>
+      <div id="list"></div>
+      <div class="note" id="notebox" hidden>
+        <label class="lbl2" for="dnote">Note for this day (optional)</label>
+        <textarea id="dnote" placeholder="Felt heavy, shoulder a bit sore, ran out of time&hellip;"></textarea>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const sb = createClient('https://dydnjftxdadwbaoxjdsj.supabase.co', 'sb_publishable_6b_vNIOXwYfKcoQTDlnZfw_dgdzVfHF', { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let rows = [];            // plan_items for the person being shown
+let days = [];            // ordered day names
+let day = null;           // selected day
+let readonly = false;     // coach looking at someone else
+let clients = [];
+
+function gate(html) { $('gate').hidden = false; $('gate').innerHTML = html; $('main').hidden = true; }
+function flash(text, cls) { const m = $('msg'); m.textContent = text; m.className = 'msg ' + (cls || ''); if (cls === 'ok') setTimeout(() => { if (m.textContent === text) { m.textContent = ''; m.className = 'msg'; } }, 2500); }
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return gate('<b>Please log in first.</b><p class="muted">Open the app, log in, then come back here.</p><a href="./"><button>Open the app</button></a>');
+  const { data: isCoach } = await sb.rpc('is_coach');
+  const want = new URLSearchParams(location.search).get('c');
+
+  if (isCoach === true) {
+    // Coach: pick any client and read their plan. Coach can also edit actuals if they want.
+    const [pr, co] = await Promise.all([
+      sb.from('profiles').select('id, name'),
+      sb.from('coaches').select('user_id'),
+    ]);
+    const skip = new Set((co.data || []).map((c) => c.user_id));
+    clients = (pr.data || []).filter((p) => !skip.has(p.id))
+      .map((p) => ({ id: p.id, name: p.name || 'No name' }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (clients.length) {
+      $('pick').hidden = false;
+      $('who').innerHTML = clients.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+      if (want && clients.some((c) => c.id === want)) $('who').value = want;
+      $('title').textContent = 'Client plan';
+      $('hint').textContent = 'This is exactly what your client sees. Grey is the target you wrote; the box is what they logged.';
+      $('who').addEventListener('change', () => load($('who').value));
+      $('gate').hidden = true; $('main').hidden = false;
+      return load($('who').value);
+    }
+  }
+
+  $('gate').hidden = true; $('main').hidden = false;
+  return load(session.user.id);
+}
+
+async function load(uid) {
+  readonly = false;
+  $('list').innerHTML = '<div class="empty">Loading&hellip;</div>';
+  $('days').innerHTML = ''; $('stats').innerHTML = ''; $('wk').textContent = '';
+  const { data, error } = await sb.from('plan_items')
+    .select('id, week, day, exercise, set_label, reps, target, actual, note, sort_order')
+    .eq('user_id', uid).order('sort_order', { ascending: true });
+  if (error) { $('list').innerHTML = `<div class="empty">Could not load the plan.<br><span class="small">${esc(error.message)}</span></div>`; return; }
+  rows = data || [];
+  if (!rows.length) {
+    $('list').innerHTML = '<div class="empty">No plan loaded yet.<br><span class="small">Coach Gaurav will put this week in here.</span></div>';
+    $('notebox').hidden = true;
+    return;
+  }
+  const weeks = [...new Set(rows.map((r) => r.week).filter(Boolean))];
+  $('wk').textContent = weeks.join(' · ');
+  days = [...new Set(rows.map((r) => r.day))];
+  day = days[0];
+  drawStats(); drawDays(); drawDay();
+}
+
+function filled(r) { return String(r.actual ?? '').trim() !== ''; }
+function loggable(r) { const t = String(r.target ?? ''); return !/^(—|-)$/.test(t.trim()); }
+
+function drawStats() {
+  const total = rows.filter(loggable).length;
+  const done = rows.filter((r) => loggable(r) && filled(r)).length;
+  const dayDone = days.filter((d) => {
+    const rs = rows.filter((r) => r.day === d && loggable(r));
+    return rs.length && rs.every(filled);
+  }).length;
+  $('stats').innerHTML = `<div class="stat"><b>${dayDone}/${days.length}</b><span>days done</span></div>`
+    + `<div class="stat"><b>${done}</b><span>sets logged</span></div>`
+    + `<div class="stat"><b>${total - done}</b><span>sets left</span></div>`;
+}
+
+function drawDays() {
+  $('days').innerHTML = days.map((d) => {
+    const rs = rows.filter((r) => r.day === d && loggable(r));
+    const done = rs.length && rs.every(filled);
+    const short = d.replace(/\s*[—-]\s*/, ' · ');
+    return `<button type="button" data-d="${esc(d)}" class="${d === day ? 'on' : ''}">${esc(short)}${done ? '<span class="dot">✓</span>' : ''}</button>`;
+  }).join('');
+  [...$('days').querySelectorAll('button')].forEach((b) => {
+    b.onclick = () => { day = b.dataset.d; drawDays(); drawDay(); };
+  });
+}
+
+function drawDay() {
+  const rs = rows.filter((r) => r.day === day);
+  const groups = [];
+  rs.forEach((r) => {
+    const g = groups[groups.length - 1];
+    if (g && g.name === r.exercise) g.sets.push(r); else groups.push({ name: r.exercise, sets: [r] });
+  });
+  $('list').innerHTML = groups.map((g) => {
+    const sets = g.sets.map((r) => {
+      const can = loggable(r);
+      const tgt = String(r.target ?? '').trim();
+      return `<div class="set">
+        <div class="lbl">${esc(r.set_label || '')}</div>
+        <div class="tgt">${esc(r.reps || '')}${tgt && tgt !== '—' ? ` &nbsp;·&nbsp; <b>${esc(tgt)}</b>` : ''}</div>
+        ${can ? `<input id="a_${r.id}" data-id="${r.id}" inputmode="decimal" placeholder="actual"
+            value="${esc(r.actual || '')}" class="${filled(r) ? 'done' : ''}"${readonly ? ' readonly' : ''}>`
+          : '<div></div>'}
+      </div>`;
+    }).join('');
+    return `<div class="exg"><div class="exn">${esc(g.name)}</div>${sets}</div>`;
+  }).join('');
+
+  const noteRow = rs.find((r) => String(r.note ?? '').trim() !== '') || rs[0];
+  $('notebox').hidden = false;
+  $('dnote').value = noteRow ? (noteRow.note || '') : '';
+  $('dnote').dataset.id = noteRow ? noteRow.id : '';
+  $('dnote').readOnly = readonly;
+
+  [...$('list').querySelectorAll('input[data-id]')].forEach((inp) => {
+    inp.addEventListener('blur', () => saveActual(inp));
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+  });
+}
+
+let timer = null;
+$('dnote').addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => saveNote(), 900);
+});
+
+async function saveActual(inp) {
+  const id = inp.dataset.id;
+  const row = rows.find((r) => String(r.id) === String(id));
+  if (!row) return;
+  const val = inp.value.trim();
+  if (val === String(row.actual ?? '').trim()) return;
+  const { error } = await sb.from('plan_items').update({ actual: val }).eq('id', id);
+  if (error) { flash(error.message || 'Could not save that set.', 'err'); return; }
+  row.actual = val;
+  inp.classList.toggle('done', val !== '');
+  flash('Saved.', 'ok');
+  drawStats(); drawDays();
+}
+
+async function saveNote() {
+  const id = $('dnote').dataset.id;
+  if (!id) return;
+  const row = rows.find((r) => String(r.id) === String(id));
+  const val = $('dnote').value;
+  if (!row || val === (row.note || '')) return;
+  const { error } = await sb.from('plan_items').update({ note: val }).eq('id', id);
+  if (error) { flash(error.message || 'Could not save the note.', 'err'); return; }
+  row.note = val;
+  flash('Note saved.', 'ok');
+}
+
+start().catch((e) => gate(`<b>Something went wrong.</b><p class="muted">${esc(e.message || e)}</p>`));
+</script>
+</body>
+</html>
