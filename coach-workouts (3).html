@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#090d16">
+<title>Client workouts · TrainWithGK</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root { --bg:#090d16; --surface:#111726; --surface2:#182033; --line:#242d42; --text:#eef1f7; --muted:#8f9ab0; --accent:#E4572E; --ok:#6fcf9f; --bad:#ff8a80; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.framed #back-app { display: none !important; }
+.framed header h1 { font-size: 17px; }
+.framed #v-week:not([hidden]) ~ * , .framed header:has(#back-all[hidden]) { display: none; }
+.framed body, body.framed { padding-top: 0; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
+input, select { -webkit-user-select: text; user-select: text; font-size: 16px; }
+.wrap { max-width: 600px; margin: 0 auto; padding: 14px 14px; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+header a, header button.back { color: var(--muted); text-decoration: none; font-size: 15px; padding: 10px 4px; min-height: 44px; display: inline-flex; align-items: center; background: none; border: 0; font-weight: 500; }
+h1 { font-size: 21px; margin: 0; flex: 1; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .ok { color: var(--ok); } .bad { color: var(--bad); }
+select, input { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px; min-height: 48px; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 12px; font: 600 16px inherit; font-family: inherit; min-height: 48px; padding: 0 16px; cursor: pointer; }
+button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+button:active { transform: scale(.97); } button:disabled { opacity: .5; }
+.row { display: flex; gap: 8px; } .row > * { flex: 1; }
+label.lbl { display: block; font-size: 13px; color: var(--muted); margin: 0 0 6px; }
+.empty { padding: 16px 0; text-align: center; color: var(--muted); }
+.msg { margin-top: 8px; font-size: 14px; } .msg.err { color: var(--bad); } .msg.ok { color: var(--ok); }
+.tag { font-size: 11px; color: var(--accent); margin-left: 6px; font-weight: 500; }
+
+/* week nav + grid */
+.wnav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.wnav b { flex: 1; text-align: center; font-size: 15px; }
+.wnav button { min-height: 40px; min-width: 44px; padding: 0 10px; background: var(--surface2); color: var(--text); }
+.grid { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.grid th { font-size: 11px; color: var(--muted); font-weight: 500; padding: 4px 0 6px; text-align: center; }
+.grid th:first-child, .grid td:first-child { text-align: left; }
+.grid th.today { color: var(--text); }
+.grid td { border-top: 1px solid var(--line); padding: 9px 0; text-align: center; font-size: 15px; }
+.grid tr.cl { cursor: pointer; }
+.grid td.nm { font-weight: 600; font-size: 14px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 4px; }
+.grid td.sc { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.g-did { color: var(--ok); font-weight: 700; } .g-miss { color: var(--bad); } .g-up, .g-rest { color: #4c5670; }
+.legend { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.7; }
+
+/* client view */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.stat { background: var(--surface2); border-radius: 12px; padding: 10px 6px; text-align: center; }
+.stat b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); }
+.tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.tabs button { flex: 1; min-height: 40px; padding: 0 6px; font-size: 14px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; }
+.tabs button.on { background: var(--text); color: #0b0d12; border-color: var(--text); }
+.callbtn { width: 100%; margin-bottom: 12px; font-size: 16px; }
+.day { border-top: 1px solid var(--line); padding: 12px 0; }
+.day:first-child { border-top: 0; padding-top: 2px; }
+.day-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.day-h b { font-size: 15px; }
+.day-h .st { font-size: 13px; white-space: nowrap; }
+.day.quiet { padding: 8px 0; } .day.quiet .day-h b { font-weight: 500; color: var(--muted); }
+.ext { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.ext th { font-size: 11px; color: var(--muted); font-weight: 500; text-align: left; padding: 2px 6px 4px 0; }
+.ext td { border-top: 1px solid var(--line); padding: 7px 6px 7px 0; vertical-align: top; font-size: 14px; }
+.ext td.nm { font-weight: 600; width: 38%; }
+.ext td.vs { white-space: nowrap; text-align: right; padding-right: 0; font-size: 13px; }
+.ext .pl { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.line { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.lifts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lifts th { font-size: 11px; color: var(--muted); font-weight: 500; text-align: left; padding: 0 6px 6px 0; }
+.lifts td { border-top: 1px solid var(--line); padding: 9px 6px 9px 0; font-size: 14px; vertical-align: top; }
+.lifts tr.ex { cursor: pointer; }
+.lifts td.nm { font-weight: 600; }
+.lifts tr.hist td { border-top: 0; padding-top: 0; font-size: 13px; color: var(--muted); }
+.bw { display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.bw:first-of-type { border-top: 0; }
+
+/* call editor */
+.ed-top { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+.timer { font-variant-numeric: tabular-nums; font-weight:700; font-size:20px; color:var(--accent); min-width:74px; text-align:right; }
+.edx { border-top:1px solid var(--line); padding:12px 0 4px; }
+.edx-h { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.edx-h b { flex:1; font-size:15px; }
+.x { background:transparent; color:var(--muted); border:0; min-height:36px; padding:0 8px; font-size:18px; }
+.srow { display:grid; grid-template-columns: 44px 1fr 1fr 52px; gap:6px; align-items:center; margin-bottom:6px; }
+.srow .n { color:var(--muted); font-size:13px; }
+.srow input { min-height:44px; padding:8px 10px; text-align:center; }
+.srow input::placeholder { color:#5d6780; }
+.tick { min-height:44px; padding:0; background:var(--surface2); color:var(--muted); border:1px solid var(--line); font-size:18px; }
+.tick.on { background:var(--ok); color:#06140c; border-color:var(--ok); }
+.addset { background:transparent; color:var(--accent); border:1px dashed var(--line); min-height:40px; width:100%; font-size:14px; }
+.colh { display:grid; grid-template-columns: 44px 1fr 1fr 52px; gap:6px; font-size:11px; color:var(--muted); text-align:center; margin-bottom:4px; }
+.savestate { font-size:13px; color:var(--muted); margin-top:8px; text-align:center; min-height:18px; }
+.edit-link { background:transparent; color:var(--accent); border:0; min-height:32px; padding:0 4px; font-size:13px; }
+.draftnote { background:var(--surface2); border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:14px; display:flex; gap:8px; align-items:center; }
+.draftnote span { flex:1; }
+.draftnote button { min-height:40px; font-size:14px; }
+
+.sec { font-size: 13px; color: var(--muted); font-weight: 600; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .04em; }
+.sec:first-child { margin-top: 0; }
+.cc { display: block; width: 100%; text-align: left; background: var(--surface2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; color: var(--text); font: inherit; min-height: 0; cursor: pointer; }
+.cc .t { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.cc .t b { font-size: 16px; }
+.cc .t span { font-size: 14px; white-space: nowrap; }
+.cc .s { font-size: 14px; color: var(--muted); margin-top: 3px; }
+.sum { font-size: 15px; line-height: 1.6; }
+.sum p { margin: 0 0 4px; }
+.wo { border-top: 1px solid var(--line); padding: 12px 0; }
+.wo:first-child { border-top: 0; padding-top: 4px; }
+.wo-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+.wo-h b { font-size: 16px; }
+.exl { padding: 7px 0; }
+.exl summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+.exl summary::-webkit-details-marker { display: none; }
+.exl .n { font-weight: 600; font-size: 15px; }
+.exl .b { font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exl .c { font-size: 13px; margin-top: 1px; }
+.exl .all { font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.miss { padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
+
+textarea { width: 100%; background: var(--surface2); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: 15px/1.45 inherit; font-family: inherit; resize: vertical; -webkit-user-select: text; user-select: text; }
+.grid td.nm { max-width: none; white-space: normal; width: 34%; }
+.grid th:nth-last-child(-n+2), .grid td.sc { padding-left: 6px; }
+.grid td.nm .nt { max-width: 112px !important; }
+.grid td.nm .nn { font-weight: 600; font-size: 14px; }
+.grid td.nm .ses { font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.grid td.nm .nt { font-weight: 400; font-size: 11.5px; color: #c9b27a; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+.fd-day { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 4px; }
+.fd-day:first-child { margin-top: 0; }
+.fd { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0; min-height: 0; color: var(--text); font: inherit; cursor: pointer; }
+.fd .h { display: flex; justify-content: space-between; gap: 8px; }
+.fd .h b { font-size: 15px; }
+.fd .h span { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.fd .l { font-size: 13.5px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<script>if (window.top !== window) document.documentElement.classList.add('framed'), document.body && document.body.classList.add('framed');</script>
+<div class="wrap">
+  <header><a href="./" id="back-app" aria-label="Back to the app">‹ App</a><button class="back" id="back-all" hidden>‹ All clients</button><h1 id="title">Clients</h1></header>
+  <div id="gate" class="card"><span class="muted">Loading…</span></div>
+
+  <div id="v-week" hidden>
+    <div class="card">
+      <div class="wnav"><button id="wk-prev" aria-label="Previous week">‹</button><b id="wk-label"></b><button id="wk-next" aria-label="Next week">›</button></div>
+      <div id="grid"></div>
+      <div class="legend"><span class="g-did">✓</span> trained &nbsp; <span class="g-did">🏃</span> ran / cardio &nbsp; <span class="g-miss">✕</span> missed &nbsp; <span class="g-up">○</span> coming up &nbsp; <span class="g-rest">–</span> rest · Tap a name to open the client.</div>
+    </div>
+    <div class="card">
+      <h2>Latest logs <span class="muted small" style="font-weight:400">· last 7 days, all clients</span></h2>
+      <div id="feed"><div class="empty">Loading…</div></div>
+    </div>
+  </div>
+
+  <div id="v-client" hidden>
+    <div class="card">
+      <select id="who" aria-label="Client"></select>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="card">
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline">📝 My notes <span class="muted small" id="note-st" style="font-weight:400">only you see this</span></h2>
+      <textarea id="note" rows="3" placeholder="e.g. Knee pain on squats, keep weight light. Wants to hit 30 kg bench by Feb. Pays on the 7th."></textarea>
+    </div>
+    <div class="card" id="editor" hidden>
+      <div class="ed-top"><h2 style="flex:1;margin:0">📞 Live call log</h2><span class="timer" id="ed-timer">0:00</span></div>
+      <label class="lbl" for="ed-day">Workout from their plan</label>
+      <select id="ed-day"></select>
+      <div class="row" style="margin-top:8px">
+        <input id="ed-name" placeholder="Workout name" aria-label="Workout name">
+        <input id="ed-date" type="date" aria-label="Date" style="max-width:160px">
+      </div>
+      <p class="muted small" style="margin:10px 0 0">Grey = plan target. Tap ✓ if they did the target, or type what they actually did.</p>
+      <div id="ed-list"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="ed-newex" placeholder="Add exercise, e.g. Plank" aria-label="New exercise name">
+        <button class="ghost" id="ed-addex" style="flex:0 0 auto">+ Add</button>
+      </div>
+      <div class="savestate" id="ed-save"></div>
+      <button id="ed-finish" style="width:100%;margin-top:8px">✅ Finish &amp; send to their app</button>
+      <div class="row" style="margin-top:8px">
+        <button class="ghost" id="ed-close">Close (keeps draft)</button>
+        <button class="ghost" id="ed-delete">Delete</button>
+      </div>
+    </div>
+    <div id="wcard">
+      <button class="callbtn" id="call-open">📞 Log workout on call</button>
+      <div id="draft-note"></div>
+      <div class="tabs" id="ctabs"><button data-tab="week" class="on">This week</button><button data-tab="lifts">Progress</button><button data-tab="bw">Weight</button></div>
+      <div class="card" id="t-week">
+        <div class="wnav"><button id="cw-prev" aria-label="Previous week">‹</button><b id="cw-label"></b><button id="cw-next" aria-label="Next week">›</button></div>
+        <div id="days"></div>
+      </div>
+      <div class="card" id="t-lifts" hidden><p class="muted small" style="margin:0 0 8px">Their best set now vs when they started. Tap one to see every session.</p><div id="lifts"></div></div>
+      <div class="card" id="t-bw" hidden>
+        <div class="row">
+          <input id="bw-kg" type="number" inputmode="decimal" step="0.1" min="20" max="300" placeholder="kg, e.g. 68.4" aria-label="Weight in kg">
+          <input id="bw-date" type="date" aria-label="Date">
+        </div>
+        <button id="bw-add" style="width:100%;margin-top:8px">Add weight</button>
+        <div id="bw-msg" class="msg"></div>
+        <div id="bw-list" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm';
+const sb = createClient('https://dydnjftxdadwbaoxjdsj.supabase.co', 'sb_publishable_6b_vNIOXwYfKcoQTDlnZfw_dgdzVfHF', { auth: { persistSession: true, autoRefreshToken: true } });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+const fmt = (n) => (Math.round(n * 100) / 100).toString();
+// dates as YYYY-MM-DD strings, India time
+const dUTC = (s) => { const p = String(s).split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
+const dStr = (d) => d.toISOString().slice(0, 10);
+const addDays = (s, n) => { const d = dUTC(s); d.setUTCDate(d.getUTCDate() + n); return dStr(d); };
+const mondayOf = (s) => { const d = dUTC(s); const k = (d.getUTCDay() + 6) % 7; return addDays(s, -k); };
+const DK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
+const DN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const nice = (s) => { const d = dUTC(s); return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]} ${d.getUTCDate()} ${M[d.getUTCMonth()]}`; };
+const short = (s) => { const d = dUTC(s); return `${d.getUTCDate()} ${M[d.getUTCMonth()]}`; };
+const weekLabel = (mon) => `${short(mon)} – ${short(addDays(mon, 6))}${mon === mondayOf(todayIST()) ? ' · this week' : ''}`;
+const isRest = (t) => !String(t || '').trim() || /^\s*rest\b/i.test(String(t));
+
+let clients = []; let state = null; let grid = []; let gridMon = mondayOf(todayIST()); let cMon = mondayOf(todayIST());
+let noteFor = null; let noteT = null;
+let ctab = 'week'; let openLift = null; let allPlan = []; let planFrom = null;
+
+function gate(html) { $('gate').hidden = false; $('gate').innerHTML = html; $('v-week').hidden = true; $('v-client').hidden = true; }
+
+async function start() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return gate('<b>Please log in first.</b><p class="muted">Open the app, log in with your coach account, then come back here.</p><a href="./"><button>Open the app</button></a>');
+  const { data: isCoach } = await sb.rpc('is_coach');
+  if (isCoach !== true) return gate('<b>Coach only.</b><p class="muted">This page is for the coach account.</p>');
+  $('gate').hidden = true;
+  $('bw-date').value = todayIST(); $('bw-date').max = todayIST();
+  await loadGrid();
+  const want = new URLSearchParams(location.search).get('c');
+  if (want && clients.some((c) => c.id === want)) openClientView(want, false); else showWeek(false);
+}
+
+// ---------- all clients: week grid ----------
+async function loadGrid() {
+  $('grid').innerHTML = '<div class="empty">Loading…</div>';
+  const { data, error } = await sb.rpc('coach_week_grid', { p_start: gridMon });
+  if (error) { $('grid').innerHTML = `<div class="empty">Could not load: ${esc(error.message)}</div>`; return; }
+  grid = data || [];
+  if (!clients.length || gridMon === mondayOf(todayIST())) clients = grid.map((g) => ({ id: g.id, name: g.name }));
+  $('who').innerHTML = clients.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  drawGrid();
+  if (gridMon === mondayOf(todayIST())) loadFeed();
+}
+
+function dayStatus(planned, did, cardio, date) {
+  const t = todayIST();
+  if (did) return { k: 'did', s: '✓' };
+  if (cardio) return { k: 'did', s: '🏃' };
+  if (date > t) return planned ? { k: 'up', s: '○' } : { k: 'rest', s: '' };
+  if (date === t) return planned ? { k: 'up', s: '○' } : { k: 'rest', s: '–' };
+  return planned ? { k: 'miss', s: '✕' } : { k: 'rest', s: '–' };
+}
+
+function drawGrid() {
+  $('wk-label').textContent = weekLabel(gridMon);
+  $('wk-next').disabled = gridMon >= mondayOf(todayIST());
+  const t = todayIST();
+  const rows = grid.map((g) => {
+    let done = 0, due = 0, food = 0;
+    const cells = (g.days || []).map((d, i) => {
+      const planned = !isRest(g.sched?.[DK[i]]);
+      const st = dayStatus(planned, d.w, d.c, d.d);
+      if (d.d <= t) { if (planned) due++; if (planned && (d.w || d.c)) done++; if (d.m > 0) food++; }
+      return `<td class="g-${st.k}">${st.s}</td>`;
+    }).join('');
+    return { g, done, due, food, cells };
+  }).sort((a, b) => ((a.due ? a.done / a.due : 1) - (b.due ? b.done / b.due : 1)) || a.g.name.localeCompare(b.g.name));
+  const head = '<tr><th>Client</th>' + DK.map((k, i) => `<th class="${addDays(gridMon, i) === t ? 'today' : ''}">${'MTWTFSS'[i]}</th>`).join('') + '<th>Done</th><th>Food</th></tr>';
+  const nameCell = (g) => {
+    const ses = `${g.ses_month || 0} session${g.ses_month === 1 ? '' : 's'} in ${M[dUTC(todayIST()).getUTCMonth()]}${g.pack_left != null ? ` · ${g.pack_left} left` : ''}`;
+    const note = String(g.note || '').trim().split('\n')[0];
+    return `<td class="nm"><div class="nn">${esc(g.name)}</div><div class="ses">${esc(ses)}</div>${note ? `<div class="nt">📝 ${esc(note)}</div>` : ''}</td>`;
+  };
+  $('grid').innerHTML = rows.length ? `<table class="grid">${head}${rows.map((r) => `<tr class="cl" data-c="${r.g.id}">${nameCell(r.g)}${r.cells}<td class="sc">${r.due ? `${r.done}/${r.due}` : '–'}</td><td class="sc">${r.food ? `${r.food}d` : '<span class="bad">0</span>'}</td></tr>`).join('')}</table>` : '<div class="empty">No clients.</div>';
+}
+
+async function loadFeed() {
+  const { data, error } = await sb.rpc('coach_recent_logs', { p_since: addDays(todayIST(), -6) });
+  if (error) { $('feed').innerHTML = `<div class="empty">Could not load: ${esc(error.message)}</div>`; return; }
+  const list = data || []; const t = todayIST();
+  if (!list.length) { $('feed').innerHTML = '<div class="empty">No one has logged anything in the last 7 days.</div>'; return; }
+  let html = ''; let cur = null;
+  for (const x of list) {
+    if (x.d !== cur) { cur = x.d; html += `<div class="fd-day">${x.d === t ? 'Today' : x.d === addDays(t, -1) ? 'Yesterday' : esc(nice(x.d))}</div>`; }
+    if (x.k === 'c') { html += `<button class="fd" data-c="${x.id}"><div class="h"><b>${esc(x.name)}</b><span>🏃 ${esc(x.title)}</span></div>${x.extra ? `<div class="l">${esc(x.extra)}</div>` : ''}</button>`; continue; }
+    const exs = (x.ex || []).filter((e) => filled(e).length);
+    const mins = num(x.dur) / 60;
+    const tops = exs.slice(0, 3).map((e) => `${esc(e.name)} ${esc(bestTxt(top(e), e.kind))}`).join(' · ') + (exs.length > 3 ? ` · +${exs.length - 3} more` : '');
+    html += `<button class="fd" data-c="${x.id}"><div class="h"><b>${esc(x.name)}</b><span>${esc(x.title || 'Workout')} · ${exs.length} ex${mins >= 5 && mins < 300 ? ` · ${Math.round(mins)} min` : ''}${x.bc ? ' · by you' : ''}</span></div><div class="l">${tops}</div></button>`;
+  }
+  $('feed').innerHTML = html;
+}
+
+function showWeek(push = true) {
+  if (noteT) saveNote();
+  closeEditor();
+  $('v-client').hidden = true; $('v-week').hidden = false; $('back-all').hidden = true; $('back-app').hidden = false;
+  $('title').textContent = 'Clients';
+  if (push) history.pushState({}, '', location.pathname);
+  window.scrollTo(0, 0);
+}
+
+// ---------- one client ----------
+function openClientView(id, push = true) {
+  $('who').value = id; cMon = gridMon;
+  $('v-week').hidden = true; $('v-client').hidden = false; $('back-all').hidden = false; $('back-app').hidden = true;
+  $('title').textContent = clients.find((c) => c.id === id)?.name || 'Client';
+  if (push) history.pushState({ c: id }, '', `?c=${encodeURIComponent(id)}`);
+  window.scrollTo(0, 0);
+  load();
+}
+
+async function load() {
+  const id = $('who').value; openLift = null;
+  $('title').textContent = clients.find((c) => c.id === id)?.name || 'Client';
+  $('days').innerHTML = '<div class="empty">Loading…</div>'; $('lifts').innerHTML = ''; $('bw-list').innerHTML = ''; $('bw-msg').textContent = '';
+  const monthStart = todayIST().slice(0, 8) + '01';
+  const [us, se, bi, sc, pi] = await Promise.all([
+    sb.from('user_state').select('data').eq('user_id', id).maybeSingle(),
+    sb.from('client_sessions').select('held_on').eq('user_id', id).gte('held_on', monthStart),
+    sb.from('client_billing').select('kind, sessions_left').eq('user_id', id).maybeSingle(),
+    sb.from('client_schedule').select('days').eq('user_id', id).maybeSingle(),
+    sb.from('plan_items').select('day, exercise, set_label, reps, target, sort_order, updated_at').eq('user_id', id).order('sort_order'),
+  ]);
+  state = us.data?.data || {};
+  state._sched = sc.data?.days || {};
+  allPlan = pi.data || [];
+  planFrom = allPlan.length ? allPlan.reduce((m, r) => (r.updated_at && r.updated_at < m ? r.updated_at : m), '9999').slice(0, 10) : null;
+  // stats
+  const wk = weekWorkouts(mondayOf(todayIST()));
+  const plannedDays = DK.filter((k) => !isRest(state._sched[k])).length;
+  const doneDays = new Set(wk.map((w) => w.date)).size;
+  const pack = bi.data?.kind === 'pack' && bi.data.sessions_left != null;
+  const last = allWorkouts()[0]?.date;
+  const gi = grid.find((g) => g.id === id) || {};
+  $('stats').innerHTML = `<div class="stat"><b>${gi.ses_total ?? '–'}</b><span>sessions in total</span></div><div class="stat"><b>${(se.data || []).length}</b><span>sessions this month</span></div>`
+    + (pack ? `<div class="stat"><b>${bi.data.sessions_left}</b><span>sessions left</span></div>` : `<div class="stat"><b>${last ? esc(short(last)) : '–'}</b><span>last workout</span></div>`);
+  const nr = await sb.from('client_notes').select('note, updated_at').eq('user_id', id).maybeSingle();
+  $('note').value = nr.data?.note || ''; noteFor = id;
+  $('note-st').textContent = nr.data?.updated_at ? `saved ${short(String(nr.data.updated_at).slice(0, 10))}` : 'only you see this';
+  await loadCallData(id).catch(() => {});
+  drawTab();
+}
+
+// workouts: one per date, with empty start/stop entries hidden when a real one exists
+function hasSets(w) { return (w.exercises || []).some((e) => (e.sets || []).some((s) => String(s.reps ?? '').trim() !== '')); }
+function allWorkouts() {
+  const ws = (state.workouts || []).filter((w) => w && w.date);
+  const real = new Set(ws.filter(hasSets).map((w) => w.date));
+  return ws.filter((w) => hasSets(w) || !real.has(w.date)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+function weekWorkouts(mon) { const end = addDays(mon, 6); return allWorkouts().filter((w) => w.date >= mon && w.date <= end && hasSets(w)); }
+
+// exercise name matching: "Pull-Ups" = "pull ups" = "Pullups"
+const SYN = { db: 'dumbbell', dumbell: 'dumbbell', bb: 'barbell', ohp: 'overhead press', rdl: 'romanian deadlift', pullup: 'pull up', pullups: 'pull up', chinup: 'chin up', pushup: 'push up', pushups: 'push up', situp: 'sit up', triceps: 'tricep', biceps: 'bicep', raises: 'raise', curls: 'curl', squats: 'squat', lunges: 'lunge', rows: 'row', ups: 'up', presses: 'press', extensions: 'extension', dips: 'dip', jumps: 'jump', pulls: 'pull', thrusts: 'thrust', kickbacks: 'kickback', shrug: 'shrugs' };
+function toks(n) {
+  return String(n || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean)
+    .map((t) => SYN[t] || t).join(' ').split(' ').filter((t) => t && !['the', 'a', 'with', 'and', 'or', 'to'].includes(t));
+}
+const keyOf = (n) => toks(n).sort().join(' ');
+function sameEx(a, b) { const x = keyOf(a); return !!x && x === keyOf(b); }
+
+// sets → text, and the best set
+const filled = (e) => (e.sets || []).filter((s) => String(s.reps ?? '').trim() !== '' || num(s.weight) > 0);
+function setTxt(s, kind) {
+  const w = num(s.weight), r = String(s.reps ?? '').trim();
+  if (kind === 'timed') return `${r || '?'}s`;
+  return w > 0 ? `${fmt(w)}×${r || '?'}` : `BW×${r || '?'}`;
+}
+function top(e) {
+  let b = null;
+  for (const s of filled(e)) { const w = num(s.weight), r = num(s.reps); if (!b || w > b.w || (w === b.w && r > b.r)) b = { w, r }; }
+  return b;
+}
+const topTxt = (t, kind) => (!t ? '–' : kind === 'timed' ? `${fmt(t.r)}s` : t.w > 0 ? `${fmt(t.w)}×${fmt(t.r)}` : `BW×${fmt(t.r)}`);
+function compare(cur, prev, kind) {
+  if (!prev) return '<span class="muted">new</span>';
+  if (!cur) return '';
+  if (cur.w !== prev.w && kind !== 'timed') { const d = cur.w - prev.w; return d > 0 ? `<span class="ok">↑ +${fmt(d)} kg</span>` : `<span class="bad">↓ ${fmt(d)} kg</span>`; }
+  const d = cur.r - prev.r; const u = kind === 'timed' ? 's' : (Math.abs(d) === 1 ? ' rep' : ' reps');
+  return d > 0 ? `<span class="ok">↑ +${fmt(d)}${u}</span>` : d < 0 ? `<span class="bad">↓ ${fmt(d)}${u}</span>` : '<span class="muted">= same</span>';
+}
+function previousTop(name, before) {
+  for (const w of allWorkouts()) {
+    if (w.date >= before) continue;
+    const e = (w.exercises || []).find((x) => sameEx(x.name, name) && filled(x).length);
+    if (e) return { t: top(e), date: w.date };
+  }
+  return null;
+}
+
+// the plan for a weekday (only for dates on or after the plan was written)
+function planFor(date) {
+  if (!allPlan.length || !planFrom || date < planFrom) return null;
+  const k = (dUTC(date).getUTCDay() + 6) % 7; const name = DN[k].toLowerCase();
+  const rows = allPlan.filter((r) => String(r.day || '').toLowerCase().startsWith(name) && !/warm/i.test(r.set_label || ''));
+  if (!rows.length) return null;
+  const ex = []; const map = new Map();
+  for (const r of rows) { if (!map.has(r.exercise)) { const g = { name: r.exercise, rows: [] }; map.set(r.exercise, g); ex.push(g); } map.get(r.exercise).rows.push(r); }
+  return { title: String(rows[0].day).split(/\s[—–-]\s/).slice(1).join(' — '), ex };
+}
+function planTxt(g) {
+  const n = g.rows.length; const reps = g.rows.map((r) => String(r.reps || '').replace(/\s*reps?$/i, '').replace(/max reps.*$/i, 'max').trim());
+  const kg = g.rows.map((r) => (String(r.target || '').match(/^\s*(\d+(?:\.\d+)?)\s*kg/i) || [])[1]).filter(Boolean);
+  const r = new Set(reps).size === 1 ? `${n}×${reps[0]}` : `${n} sets: ${reps.join('/')}`;
+  return `plan ${r}${kg.length ? ` @ ${new Set(kg).size === 1 ? kg[0] : kg.join('/')} kg` : ''}`;
+}
+
+function drawTab() {
+  [...$('ctabs').children].forEach((b) => b.classList.toggle('on', b.dataset.tab === ctab));
+  $('t-week').hidden = ctab !== 'week'; $('t-lifts').hidden = ctab !== 'lifts'; $('t-bw').hidden = ctab !== 'bw';
+  if (ctab === 'week') drawDays(); else if (ctab === 'lifts') drawLifts(); else drawBW();
+}
+
+function changeWords(cur, prev, kind) {
+  if (!prev) return '<span class="muted">first time</span>';
+  if (!cur) return '';
+  if (cur.w !== prev.w && kind !== 'timed') { const d = cur.w - prev.w; return d > 0 ? `<span class="ok">⬆️ ${fmt(d)} kg heavier than last time</span>` : `<span class="bad">⬇️ ${fmt(-d)} kg lighter than last time</span>`; }
+  const d = cur.r - prev.r; const u = kind === 'timed' ? ' sec' : (Math.abs(d) === 1 ? ' rep' : ' reps');
+  return d > 0 ? `<span class="ok">⬆️ ${fmt(d)} more${u} than last time</span>` : d < 0 ? `<span class="bad">⬇️ ${fmt(-d)} fewer${u} than last time</span>` : '<span class="muted">same as last time</span>';
+}
+const bestTxt = (t, kind) => (!t ? '–' : kind === 'timed' ? `${fmt(t.r)} sec` : t.w > 0 ? `${fmt(t.w)} kg × ${fmt(t.r)}` : `${fmt(t.r)} reps`);
+
+function drawDays() {
+  $('cw-label').textContent = weekLabel(cMon);
+  $('cw-next').disabled = cMon >= mondayOf(todayIST());
+  const t = todayIST(); const cardio = state.cardio || []; const meals = state.meals || []; const ws = allWorkouts();
+  const parts = []; const missed = []; const coming = []; let done = 0, due = 0, food = 0; const up = [], down = [];
+  for (let i = 0; i < 7; i++) {
+    const date = addDays(cMon, i); const schedT = String(state._sched?.[DK[i]] || '').trim();
+    const planned = !isRest(schedT);
+    const dayW = ws.filter((w) => w.date === date && hasSets(w));
+    const dayC = cardio.filter((c) => c.date === date);
+    if (date <= t && meals.some((m) => m.date === date)) food++;
+    if (planned && date <= t) due++;
+    if (dayW.length || dayC.length) { if (planned) done++; }
+    else if (planned && date < t) missed.push(`${nice(date)} — ${schedT}`);
+    else if (planned && date >= t) coming.push(`${nice(date).split(' ')[0]} ${schedT}`);
+    for (const w of dayW) {
+      const mins = num(w.durationSec) / 60;
+      const exs = (w.exercises || []).filter((e) => filled(e).length).map((e) => {
+        const tp = top(e); const prev = previousTop(e.name, date);
+        if (prev && tp) { if (tp.w > prev.t.w || (tp.w === prev.t.w && tp.r > prev.t.r)) up.push(e.name); else if (tp.w < prev.t.w || (tp.w === prev.t.w && tp.r < prev.t.r)) down.push(e.name); }
+        return `<details class="exl"><summary><span><span class="n">${esc(e.name)}</span><div class="c">${changeWords(tp, prev?.t, e.kind)}</div></span><span class="b">${esc(bestTxt(tp, e.kind))}</span></summary><div class="all">All sets: ${filled(e).map((x) => esc(setTxt(x, e.kind))).join(' · ')}</div></details>`;
+      }).join('');
+      const edit = w.byCoach && logs.find((l) => l.id === w.id) ? ` <button class="edit-link" data-editlog="${esc(w.id)}">Edit</button>` : '';
+      parts.push(`<div class="wo"><div class="wo-h"><b>${esc(nice(date))} · ${esc(w.name || schedT || 'Workout')}</b><span class="ok small">${mins >= 5 && mins < 300 ? `${Math.round(mins)} min` : 'done'}</span></div>${w.byCoach ? `<div class="muted small">Logged by you on call${edit}</div>` : ''}${exs}</div>`);
+    }
+    for (const c of dayC) parts.push(`<div class="wo"><div class="wo-h"><b>${esc(nice(date))} · 🏃 ${esc(c.type || 'Cardio')}</b><span class="ok small">done</span></div><div class="muted">${c.km ? `${esc(c.km)} km` : ''}${c.km && c.minutes ? ' in ' : ''}${c.minutes ? `${esc(c.minutes)} min` : ''}</div></div>`);
+  }
+  const uniq = (a) => [...new Set(a)];
+  const sum = [`<p><b>${done} of ${due}</b> planned workouts done${cMon === mondayOf(t) ? ' so far' : ''}.</p>`];
+  if (missed.length) sum.push(`<p class="bad">Missed: ${missed.map(esc).join(', ')}</p>`);
+  sum.push(`<p>Food logged <b>${food}</b> day${food === 1 ? '' : 's'}.</p>`);
+  if (up.length) sum.push(`<p class="ok">Stronger on: ${uniq(up).map(esc).join(', ')}</p>`);
+  if (down.length) sum.push(`<p class="bad">Dropped on: ${uniq(down).map(esc).join(', ')}</p>`);
+  if (coming.length) sum.push(`<p class="muted">Coming up: ${coming.map(esc).join(', ')}</p>`);
+  $('days').innerHTML = `<div class="sum">${sum.join('')}</div><div class="sec" style="margin-top:14px">What they did <span style="text-transform:none;font-weight:400;letter-spacing:0">· tap an exercise for all sets</span></div>`
+    + (parts.length ? parts.join('') : '<div class="empty">Nothing logged this week.</div>');
+  $('days').querySelectorAll('[data-editlog]').forEach((b) => { b.onclick = () => { const l = logs.find((x) => x.id === b.dataset.editlog); if (l) openEditor(l); }; });
+}
+
+function drawLifts() {
+  const ws = allWorkouts().filter(hasSets).slice().reverse();
+  const map = new Map();
+  for (const w of ws) for (const e of w.exercises || []) {
+    if (!filled(e).length) continue;
+    const k = keyOf(e.name) || e.name;
+    if (!map.has(k)) map.set(k, { name: e.name, kind: e.kind, hist: [] });
+    const g = map.get(k); g.name = e.name; g.kind = e.kind || g.kind;
+    g.hist.push({ date: w.date, t: top(e), sets: filled(e).map((s) => setTxt(s, e.kind)).join(' · ') });
+  }
+  const list = [...map.entries()].map(([k, g]) => {
+    const first = g.hist[0], last = g.hist[g.hist.length - 1];
+    let ch;
+    if (g.hist.length < 2) ch = '<span class="muted">done once so far</span>';
+    else if (g.kind !== 'timed' && last.t.w !== first.t.w) { const d = last.t.w - first.t.w; ch = d > 0 ? `<span class="ok">⬆️ ${fmt(d)} kg heavier since ${esc(short(first.date))}</span>` : `<span class="bad">⬇️ ${fmt(-d)} kg lighter since ${esc(short(first.date))}</span>`; }
+    else { const d = last.t.r - first.t.r; ch = d > 0 ? `<span class="ok">⬆️ ${fmt(d)} more reps since ${esc(short(first.date))}</span>` : d < 0 ? `<span class="bad">⬇️ ${fmt(-d)} fewer reps since ${esc(short(first.date))}</span>` : `<span class="muted">same as ${esc(short(first.date))}</span>`; }
+    return { k, g, last, ch };
+  }).sort((a, b) => b.last.date.localeCompare(a.last.date) || a.g.name.localeCompare(b.g.name));
+  if (!list.length) { $('lifts').innerHTML = '<div class="empty">No lifts logged yet.</div>'; return; }
+  $('lifts').innerHTML = list.map((x) => `<details class="exl" style="border-top:1px solid var(--line)"><summary><span><span class="n">${esc(x.g.name)}</span><div class="c">${x.ch}</div></span><span class="b">${esc(bestTxt(x.last.t, x.g.kind))}</span></summary>`
+    + `<div class="all">${x.g.hist.slice().reverse().map((h) => `${esc(short(h.date))}: ${esc(h.sets)}`).join('<br>')}</div></details>`).join('');
+}
+
+function drawBW() {
+  const list = [...(state.bodyweights || [])].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const goal = state.user?.profile?.targetKg;
+  $('bw-list').innerHTML = (goal ? `<div class="muted small" style="margin-bottom:6px">Goal: ${esc(goal)} kg</div>` : '')
+    + (list.length ? list.slice(0, 20).map((b, i) => {
+      const prev = list[i + 1]; const diff = prev ? Math.round((num(b.kg) - num(prev.kg)) * 10) / 10 : null;
+      return `<div class="bw"><span>${esc(nice(b.date))}${b.byCoach ? '<span class="tag">by you</span>' : ''}</span><span><b>${esc(b.kg)} kg</b>${diff ? ` <span class="muted small">${diff > 0 ? '+' : ''}${diff}</span>` : ''}</span></div>`;
+    }).join('') : '<div class="empty">No weigh-ins yet.</div>');
+}
+
+
+async function saveNote() {
+  clearTimeout(noteT); noteT = null; if (!noteFor) return;
+  const id = noteFor, text = $('note').value;
+  const { error } = await sb.from('client_notes').upsert({ user_id: id, note: text, updated_at: new Date().toISOString() });
+  $('note-st').textContent = error ? '⚠️ not saved' : 'saved ✓';
+  const g = grid.find((x) => x.id === id); if (g && !error) g.note = text;
+}
+$('note').addEventListener('input', () => { $('note-st').textContent = 'saving…'; clearTimeout(noteT); noteT = setTimeout(saveNote, 900); });
+$('note').addEventListener('blur', () => { if (noteT) saveNote(); });
+// ---------- events ----------
+$('grid').addEventListener('click', (e) => { const r = e.target.closest('[data-c]'); if (r) openClientView(r.dataset.c); });
+$('feed').addEventListener('click', (e) => { const r = e.target.closest('[data-c]'); if (r) openClientView(r.dataset.c); });
+$('wk-prev').onclick = () => { gridMon = addDays(gridMon, -7); loadGrid(); };
+$('wk-next').onclick = () => { if (gridMon < mondayOf(todayIST())) { gridMon = addDays(gridMon, 7); loadGrid(); } };
+$('cw-prev').onclick = () => { cMon = addDays(cMon, -7); drawDays(); };
+$('cw-next').onclick = () => { if (cMon < mondayOf(todayIST())) { cMon = addDays(cMon, 7); drawDays(); } };
+$('back-all').onclick = () => { showWeek(); loadGrid(); };
+$('ctabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; ctab = b.dataset.tab; drawTab(); });
+window.addEventListener('popstate', () => { const c = new URLSearchParams(location.search).get('c'); if (c && clients.some((x) => x.id === c)) openClientView(c, false); else { showWeek(false); loadGrid(); } });
+
+// ---------- Live call log ----------
+let plan = []; let logs = []; let ed = null; let saveT = null; let tickT = null;
+const DAYS = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+const wkNum = (w) => { const m = String(w || '').match(/\d+/); return m ? Number(m[0]) : 0; };
+const kgOf = (t) => { const m = String(t || '').match(/(\d+(?:[.,]\d+)?)\s*kg/i); return m ? m[1].replace(',', '.') : ''; };
+const repsOf = (r) => { const t = String(r || ''); if (/max|fail/i.test(t)) return 'max'; const m = t.match(/\d+(?:\s*[-–]\s*\d+)?/); return m ? m[0].replace(/\s/g, '') : ''; };
+const isTimed = (r) => /\b(sec|secs|second|seconds|s)\b/i.test(String(r || '')) && !/reps?/i.test(String(r || ''));
+const isKm = (r, t) => /\bkm\b|\bmin(ute)?s?\b/i.test(String(r || '') + ' ' + String(t || '')) && !/kg/i.test(String(t || ''));
+const dayTitle = (d) => String(d || '').split(/\s[—–-]\s/).slice(1).join(' — ') || String(d || 'Workout');
+const mmss = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+
+async function loadCallData(id) {
+  const [pi, cl] = await Promise.all([
+    sb.from('plan_items').select('week, day, exercise, set_label, reps, target, sort_order').eq('user_id', id).order('sort_order'),
+    sb.from('coach_logs').select('*').eq('user_id', id).order('updated_at', { ascending: false }).limit(60),
+  ]);
+  const rows = pi.data || [];
+  const top = rows.reduce((m, r) => Math.max(m, wkNum(r.week)), 0);
+  plan = rows.filter((r) => wkNum(r.week) === top);
+  logs = cl.data || [];
+  const draft = logs.find((l) => l.status === 'draft');
+  $('draft-note').innerHTML = draft ? `<div class="draftnote"><span>Unfinished call log: <b>${esc(draft.name)}</b> · ${esc(nice(draft.date))}</span><button id="draft-go">Continue</button></div>` : '';
+  if (draft) $('draft-go').onclick = () => openEditor(draft);
+}
+
+function planDays() { const seen = []; for (const r of plan) if (!seen.includes(r.day)) seen.push(r.day); return seen; }
+
+function exercisesFromPlan(day) {
+  const out = []; const map = new Map();
+  for (const r of plan.filter((p) => p.day === day)) {
+    if (/warm/i.test(r.set_label || '') || isKm(r.reps, r.target)) continue;
+    let e = map.get(r.exercise);
+    if (!e) { e = { name: r.exercise, kind: 'bodyweight', sets: [] }; map.set(r.exercise, e); out.push(e); }
+    const tw = kgOf(r.target); const timed = isTimed(r.reps);
+    if (tw) e.kind = 'weight'; else if (timed && e.kind !== 'weight') e.kind = 'timed';
+    e.sets.push({ tw, tr: repsOf(r.reps), weight: '', reps: '' });
+  }
+  return out;
+}
+
+function openEditor(log) {
+  const days = planDays();
+  const todayName = DAYS[new Date(todayIST() + 'T12:00:00').getDay()];
+  $('ed-day').innerHTML = days.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join('') + '<option value="">Blank workout (type it yourself)</option>';
+  if (log) {
+    ed = { id: log.id, status: log.status, date: log.date, name: log.name, startedAt: Number(localStorage.getItem('cwstart_' + log.id)) || Date.parse(log.created_at) || Date.now(),
+      exercises: (log.exercises || []).map((e) => ({ name: e.name, kind: e.kind || 'weight', sets: (e.sets || []).map((x) => ({ tw: x.tw || '', tr: x.tr || '', weight: x.weight === '0' && e.kind !== 'weight' ? '' : (x.weight || ''), reps: x.reps || '' })) })) };
+    $('ed-day').value = days.find((d) => dayTitle(d) === log.name) || '';
+  } else {
+    const pick = days.find((d) => d.toLowerCase().startsWith(todayName)) || days[0] || '';
+    $('ed-day').value = pick;
+    ed = { id: null, status: 'draft', date: todayIST(), name: pick ? dayTitle(pick) : 'Workout', startedAt: Date.now(), exercises: pick ? exercisesFromPlan(pick) : [] };
+  }
+  $('ed-name').value = ed.name; $('ed-date').value = ed.date; $('ed-date').max = todayIST();
+  $('ed-finish').textContent = ed.status === 'done' ? '✅ Save changes' : '✅ Finish & send to their app';
+  $('ed-save').textContent = ed.status === 'done' ? 'Already in their app. Changes update your view and their session count.' : '';
+  $('editor').hidden = false; $('wcard').hidden = true;
+  drawEditor(); startTick();
+  $('editor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function startTick() {
+  clearInterval(tickT);
+  const f = () => { if (ed) $('ed-timer').textContent = mmss((Date.now() - ed.startedAt) / 1000); };
+  f(); tickT = setInterval(f, 1000);
+}
+
+function drawEditor() {
+  if (!ed) return;
+  $('ed-list').innerHTML = ed.exercises.length ? ed.exercises.map((e, ei) => {
+    const timed = e.kind === 'timed';
+    return `<div class="edx"><div class="edx-h"><b>${esc(e.name)}</b><button class="x" data-rmex="${ei}" aria-label="Remove exercise">✕</button></div>`
+      + `<div class="colh"><span></span><span>${timed ? '' : 'kg'}</span><span>${timed ? 'seconds' : 'reps'}</span><span></span></div>`
+      + e.sets.map((x, si) => {
+        const done = String(x.reps).trim() !== '';
+        return `<div class="srow"><span class="n">Set ${si + 1}</span>`
+          + (timed ? '<span></span>' : `<input inputmode="decimal" data-f="weight" data-e="${ei}" data-s="${si}" value="${esc(x.weight)}" placeholder="${esc(x.tw || (e.kind === 'bodyweight' ? 'BW' : 'kg'))}" aria-label="kg">`)
+          + `<input inputmode="numeric" data-f="reps" data-e="${ei}" data-s="${si}" value="${esc(x.reps)}" placeholder="${esc(x.tr || (timed ? 'sec' : 'reps'))}" aria-label="${timed ? 'seconds' : 'reps'}">`
+          + `<button class="tick${done ? ' on' : ''}" data-tick="${ei}:${si}" aria-label="Mark set done">✓</button></div>`;
+      }).join('')
+      + `<button class="addset" data-addset="${ei}">+ Add set</button></div>`;
+  }).join('') : '<div class="empty">No exercises yet. Pick a plan day above or add one below.</div>';
+}
+
+function cleanExercises() {
+  return ed.exercises.map((e) => ({ kind: e.kind, name: e.name,
+    sets: e.sets.filter((x) => String(x.reps).trim() !== '' || String(x.weight).trim() !== '')
+      .map((x) => ({ weight: String(x.weight).trim() || '0', reps: String(x.reps).trim() || (x.tr && x.tr !== 'max' ? x.tr : '') })) }))
+    .filter((e) => e.sets.length);
+}
+
+function queueSave() {
+  if (!ed) return;
+  $('ed-save').textContent = 'Saving…';
+  clearTimeout(saveT); saveT = setTimeout(() => saveLog(false), 1200);
+}
+
+async function saveLog(publish) {
+  if (!ed) return false;
+  clearTimeout(saveT);
+  const user = $('who').value;
+  const ex = (publish || ed.status === 'done') ? cleanExercises() : ed.exercises;
+  const dur = publish && ed.status !== 'done' ? Math.round((Date.now() - ed.startedAt) / 1000) : null;
+  const { data, error } = await sb.rpc('coach_save_log', { p_user: user, p_date: ed.date, p_name: ed.name, p_exercises: ex, p_id: ed.id, p_duration: dur, p_note: null, p_publish: !!publish });
+  if (error) { $('ed-save').textContent = '⚠️ Not saved: ' + (error.message || 'check internet'); return false; }
+  if (!ed.id) { ed.id = data; try { localStorage.setItem('cwstart_' + data, String(ed.startedAt)); } catch (e) {} }
+  $('ed-save').textContent = 'Saved ✓ ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return true;
+}
+
+function closeEditor() { clearInterval(tickT); clearTimeout(saveT); ed = null; $('editor').hidden = true; $('wcard').hidden = false; }
+
+$('call-open').addEventListener('click', () => openEditor(null));
+$('ed-day').addEventListener('change', () => {
+  const d = $('ed-day').value;
+  const filled = ed.exercises.some((e) => e.sets.some((x) => String(x.reps).trim() || String(x.weight).trim()));
+  if (filled && !confirm('Switch workout? Sets you already filled will be replaced.')) { return; }
+  ed.exercises = d ? exercisesFromPlan(d) : []; ed.name = d ? dayTitle(d) : 'Workout'; $('ed-name').value = ed.name;
+  drawEditor(); queueSave();
+});
+$('ed-name').addEventListener('input', () => { ed.name = $('ed-name').value; queueSave(); });
+$('ed-date').addEventListener('change', () => { ed.date = $('ed-date').value || todayIST(); queueSave(); });
+$('ed-list').addEventListener('input', (ev) => {
+  const t = ev.target; if (!t.dataset.f) return;
+  const x = ed.exercises[t.dataset.e].sets[t.dataset.s]; x[t.dataset.f] = t.value;
+  const btn = t.parentElement.querySelector('.tick'); if (btn) btn.classList.toggle('on', String(x.reps).trim() !== '');
+  queueSave();
+});
+$('ed-list').addEventListener('click', (ev) => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.dataset.tick) {
+    const [ei, si] = t.dataset.tick.split(':').map(Number); const x = ed.exercises[ei].sets[si];
+    if (String(x.reps).trim() === '') { x.reps = x.tr && x.tr !== 'max' ? x.tr.split('-').pop() : (x.tr === 'max' ? '' : ''); if (!String(x.weight).trim() && x.tw) x.weight = x.tw; if (!x.reps) { const inp = t.parentElement.querySelector('[data-f="reps"]'); inp.focus(); return; } }
+    else { x.reps = ''; }
+    drawEditor(); queueSave();
+  } else if (t.dataset.addset) {
+    const e = ed.exercises[Number(t.dataset.addset)]; const last = e.sets[e.sets.length - 1] || {};
+    e.sets.push({ tw: last.weight || last.tw || '', tr: last.reps || last.tr || '', weight: '', reps: '' }); drawEditor(); queueSave();
+  } else if (t.dataset.rmex) {
+    if (!confirm('Remove this exercise?')) return;
+    ed.exercises.splice(Number(t.dataset.rmex), 1); drawEditor(); queueSave();
+  }
+});
+$('ed-addex').addEventListener('click', () => {
+  const n = $('ed-newex').value.trim(); if (!n) return;
+  ed.exercises.push({ name: n, kind: 'weight', sets: [{ tw: '', tr: '', weight: '', reps: '' }, { tw: '', tr: '', weight: '', reps: '' }, { tw: '', tr: '', weight: '', reps: '' }] });
+  $('ed-newex').value = ''; drawEditor(); queueSave();
+});
+$('ed-finish').addEventListener('click', async () => {
+  if (!cleanExercises().length) { $('ed-save').textContent = '⚠️ Fill at least one set first.'; return; }
+  $('ed-finish').disabled = true; $('ed-save').textContent = 'Sending…';
+  const ok = await saveLog(true);
+  $('ed-finish').disabled = false;
+  if (!ok) return;
+  closeEditor(); await load();
+  $('draft-note').innerHTML = '<div class="draftnote"><span>✅ Sent. It shows in their app the next time they open it, and the session is counted.</span></div>';
+});
+$('ed-close').addEventListener('click', async () => { if (ed && saveT) await saveLog(false); closeEditor(); await loadCallData($('who').value); });
+$('ed-delete').addEventListener('click', async () => {
+  if (!ed) return;
+  if (!confirm(ed.status === 'done' ? 'Delete this workout from their history?' : 'Delete this call log?')) return;
+  if (ed.id) { const { error } = await sb.rpc('coach_delete_log', { p_id: ed.id }); if (error) { $('ed-save').textContent = '⚠️ ' + error.message; return; } }
+  closeEditor(); await load();
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ed && saveT) saveLog(false); });
+window.addEventListener('pagehide', () => { if (ed && saveT) saveLog(false); });
+
+
+$('who').addEventListener('change', () => { if (noteT) saveNote(); closeEditor(); history.replaceState({ c: $('who').value }, '', `?c=${encodeURIComponent($('who').value)}`); load(); });
+$('bw-add').addEventListener('click', async () => {
+  const kg = num($('bw-kg').value); const date = $('bw-date').value;
+  const msg = $('bw-msg'); msg.className = 'msg';
+  if (!(kg >= 20 && kg <= 300)) { msg.textContent = 'Type a weight between 20 and 300 kg.'; msg.className = 'msg err'; return; }
+  $('bw-add').disabled = true;
+  const { data, error } = await sb.rpc('coach_add_bodyweight', { p_user: $('who').value, p_kg: kg, p_date: date });
+  $('bw-add').disabled = false;
+  if (error) { msg.textContent = error.message || 'Could not save. Try again.'; msg.className = 'msg err'; return; }
+  state.bodyweights = [...(state.bodyweights || []), data];
+  $('bw-kg').value = ''; msg.textContent = `Saved ${kg} kg. It shows in their app next time they open it.`; msg.className = 'msg ok';
+  drawBW();
+});
+start().catch((e) => gate(`<b>Something went wrong.</b><p class="muted">${esc(e.message || e)}</p>`));
+</script>
+</body>
+</html>
